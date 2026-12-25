@@ -41,17 +41,18 @@ float slab(vec3 p){
 }
 float map(vec3 p){
   float mid = uMorph*(1.-uMorph)*4.;
-  float d;
-  if(uMorph<=.001) d=slab(p);
-  else if(uMorph>=.999) d=drop(p);
-  else { d=mix(slab(p),drop(p),uMorph); }
+  float d=0., e=0.;
+  if(uMorph<.999) d=slab(p);
+  if(uMorph>.001) e=drop(p);
+  d = uMorph>=.999 ? e : mix(d,e,uMorph);
   float rip = uRipple+mid*.55;
   if(rip>.002) d += rip*.055*sin(p.y*7.+uTime*9.)*sin(p.x*6.-uTime*7.);
   d += .006*sin(p.x*5.+uTime*1.3)*sin(p.y*4.-uTime);
   for(int i=0;i<3;i++) if(uDrop[i].w>.01) d=smin(d,length(p-uDrop[i].xyz)-uDrop[i].w,.22);
   return d;
 }
-vec3 normal(vec3 p){vec2 e=vec2(.004,-.004);return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
+// One call to map() inside a loop the compiler cannot unroll: four copies of it took seconds to compile.
+vec3 normal(vec3 p){int z=int(min(uTime,0.));vec3 n=vec3(0.);for(int i=z;i<z+4;i++){vec3 e=.5773*(2.*vec3(float(((i+3)>>1)&1),float((i>>1)&1),float(i&1))-1.);n+=e*map(p+e*.0069);}return normalize(n);}
 
 void main(){
   vec2 q=(uv*2.-1.)*uView;
@@ -140,8 +141,9 @@ export class Body {
       uSmile: 1, uRipple: 0, uWave: 0, uSurprise: 0, uSleep: 0, uDark: 0, uJoy: 0, uLook: [0, 0], uSquash: [1, 1], uShape: [1, 1], ...LOOK,
     };
   }
+  get ready() { return !this.q || this.q.ready(); }
   render(size) {
-    if (!this.q) return;
+    if (!this.q?.ready()) return;
     this.q.size(size, size);
     this.s.uPx = (this.s.uView * 2) / size;
     this.q.set(this.s);

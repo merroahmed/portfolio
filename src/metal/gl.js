@@ -5,33 +5,45 @@ in vec2 p; out vec2 uv; void main(){ uv = p*.5+.5; gl_Position = vec4(p,0.,1.); 
 export function quad(canvas, frag, opts = {}) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance', ...opts });
   if (!gl) return null;
+  // Compiling can take seconds on some laptops, so it runs in the background where the
+  // browser allows it. Until then ready() is false, drawing is skipped and values are kept.
+  const later = gl.getExtension('KHR_parallel_shader_compile');
   const sh = (type, src) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
     return s;
   };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
+  const prog = gl.createProgram(), vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, `#version 300 es
 precision highp float;
-${frag}`));
+${frag}`);
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.bindAttribLocation(prog, 0, 'p');
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-  const cache = {};
+  let ok = false;
+  const kept = {}, units = {}, cache = {};
   const at = (n) => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(prog, n)));
-  return {
+  const ready = () => {
+    if (ok) return true;
+    if (gl.isContextLost() || (later && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR))) return false;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog)); return false; }
+    ok = true;
+    gl.useProgram(prog);
+    for (const n in units) gl.uniform1i(at(n), units[n]);
+    api.set(kept);
+    return true;
+  };
+  const api = {
     gl,
+    ready,
     set(uniforms) {
+      if (!ok) { Object.assign(kept, uniforms); return; }
       for (const n in uniforms) {
         const v = uniforms[n], l = at(n);
         if (l === null) continue;
@@ -42,7 +54,7 @@ ${frag}`));
         else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
       }
     },
-    sampler(n, unit) { gl.uniform1i(at(n), unit); },
+    sampler(n, unit) { if (ok) gl.uniform1i(at(n), unit); else units[n] = unit; },
     texture(source, unit) {
       const t = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -56,9 +68,10 @@ ${frag}`));
       return t;
     },
     size(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } },
-    draw(w = canvas.width, h = canvas.height) { gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); },
+    draw(w = canvas.width, h = canvas.height) { if (!ready()) return; gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); },
     lose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
+  return api;
 }
 
 // The studio the metal reflects. Sampled three times, slightly apart, so the

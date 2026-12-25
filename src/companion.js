@@ -166,7 +166,7 @@ export class Companion {
     this.canvas.style.visibility = '';
 
     let vx = 0, vy = 0;
-    if (!this.held) {
+    if (!this.held && this.body.ready) {
       const p = this.choose();
       if (p !== this.active) this.go(p);
       const to = this.target(this.active);

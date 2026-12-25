@@ -134,7 +134,7 @@ export function carousel(root, items, onChange) {
     tick(now, dt) {
       const i = mod(s.pos);
       if (i !== s.shown) { s.shown = i; onChange(items[i], i); }
-      if (!visible || !q) return;
+      if (!visible || !q?.ready()) return;
       if (!calm && !hover && !drag) { auto += dt; if (auto > 5) to(Math.round(goal) + 1, true); }
       dot?.style.setProperty('--p', Math.min(1, auto / 5));
       vel += ((s.pos - last) / Math.max(dt, 0.001) - vel) * 0.2;

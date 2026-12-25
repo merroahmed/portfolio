@@ -56,7 +56,8 @@ export function showcase(canvas, items) {
     n.m.uniforms.uMap.value = n.t;
     n.m.uniforms.uReady.value = 1;
   }, 90);
-  renderer.compileAsync?.(scene, cam);
+  let compiled = !renderer.compileAsync;
+  renderer.compileAsync?.(scene, cam).then(() => (compiled = true));
   return {
     // progress: 0 → 1 across the pinned section
     tick(progress, dt, pointer) {
@@ -90,7 +91,7 @@ export function showcase(canvas, items) {
       });
       const sh = Math.max(-0.03, Math.min(0.03, vel * 0.012));
       for (const x of all) x.m.uniforms.uShift.value = sh;
-      renderer.render(scene, cam);
+      if (compiled) renderer.render(scene, cam);
       return cur;
     },
     destroy() {

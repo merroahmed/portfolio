@@ -23,7 +23,7 @@ void main(){
   vec2 p=(uv-.5)*uRes, b=uRes*.5-2.5*uDpr;
   float d=sdf(p,b), a=1.-smoothstep(-.6,.6,d);
   if(a<.004){o=vec4(0.);return;}
-  float e=1.; vec2 g=vec2(sdf(p+vec2(e,0.),b)-sdf(p-vec2(e,0.),b),sdf(p+vec2(0.,e),b)-sdf(p-vec2(0.,e),b))*.5;
+  vec2 g=vec2(0.); int z=int(min(uTime,0.)); for(int i=z;i<z+2;i++){vec2 e=vec2(float(1-i),float(i)); g+=e*(sdf(p+e,b)-d);}
   float bev=uShape<.5?7.*uDpr:b.y*.62;
   float k=clamp(1.+d/bev,0.,1.); k*=k;
   vec3 n=normalize(vec3(g*k*1.5,1.05-k*.85));
@@ -63,7 +63,8 @@ export function stamp(root = document) {
 
 let last = 0;
 export function drawStamps(t, still) {
-  if (!q || t - last < 1 / 32) return;
+  if (!q || t - last < 1 / 32 || !q.ready()) return;
+  document.documentElement.classList.add('metal');
   last = t;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   for (const c of live) {

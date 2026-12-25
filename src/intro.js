@@ -30,6 +30,9 @@ export function intro(z) {
     document.documentElement.classList.add('in-intro');
     stamp(el);
 
+    // A plain dark terminal stands in until the metal is ready.
+    term0();
+    function term0() { if (!el.isConnected) return; el.classList.toggle('flat', !z.body.ready); if (!z.body.ready) setTimeout(term0, 60); }
     const term = el.querySelector('.term'), out = el.querySelector('.out'), bar = el.querySelector('.runbar'), s = z.body.s;
     let done = false, running = false;
     const half = () => Math.min(innerWidth * 0.445, innerHeight * 0.34, 236);
@@ -83,6 +86,7 @@ export function intro(z) {
         }
         await wait(i === SCRIPT.length - 1 ? 0.9 : 0.34);
       }
+      while (!done && !z.body.ready) await wait(0.1);
       if (!done) melt();
     }
 
