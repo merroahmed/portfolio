@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.claude/
+PLAN.md
+*.log
+.DS_Store
