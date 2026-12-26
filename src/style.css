@@ -23,6 +23,7 @@ main { outline: 0; }
 ::selection { background: var(--ink); color: #fff; }
 [hidden] { display: none !important; }
 .wrap { padding-inline: var(--pad); max-width: 1680px; margin-inline: auto; }
+html { overflow-x: hidden; }
 .in-intro, .in-intro body { overflow: hidden; }
 .in-intro .nav { opacity: 0; pointer-events: none; }
 
@@ -56,14 +57,15 @@ main { outline: 0; }
 .open .mnu i:first-child { transform: translateY(3.25px) rotate(45deg); }
 .open .mnu i:last-child { transform: translateY(-3.25px) rotate(-45deg); }
 [data-sound=on] .snd .m, [data-sound=off] .snd .w { display: none; }
-#menu { position: absolute; top: 52px; left: 50%; width: min(290px, 88vw); translate: -50% 0; padding: 10px; border-radius: 22px; background: rgb(255 255 255 / .94); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px rgb(0 0 0 / .05), 0 24px 60px rgb(0 0 0 / .13); opacity: 0; transform: translateY(-10px) scale(.97); filter: blur(6px); visibility: hidden; transition: opacity .3s, transform .5s var(--out), filter .3s, visibility 0s .3s; }
+#menu { position: absolute; top: 52px; left: calc(50% - min(145px, 44vw)); width: min(290px, 88vw); padding: 10px; border-radius: 22px; background: rgb(255 255 255 / .94); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px rgb(0 0 0 / .05), 0 24px 60px rgb(0 0 0 / .13); opacity: 0; transform: translateY(-10px) scale(.97); filter: blur(6px); visibility: hidden; transition: opacity .3s, transform .5s var(--out), filter .3s, visibility 0s .3s; }
 .open #menu { opacity: 1; transform: none; filter: none; visibility: visible; transition-delay: 0s; }
 #menu a { display: block; padding: .55rem .9rem; font-size: 1.125rem; border-radius: 13px; letter-spacing: -.02em; }
 #menu a:hover, #menu a[aria-current] { background: var(--chip); }
 
+/* Do not use translate and transform in one rule: the build keeps only one of them. */
 /* Intro terminal */
 /* No stacking context here: the white cover sits under Zeebo (70), the text above. */
-.intro { --half: 230px; }
+.intro { --half: min(44.5vw, 34vh, 236px); --half: min(44.5vw, 34svh, 236px); }
 .intro::before { content: ''; position: fixed; inset: 0; z-index: 60; background: #fff; }
 .intro > * { z-index: 80; }
 .term { position: fixed; left: 50%; top: 47%; width: calc(var(--half) * 2); height: calc(var(--half) * 2); translate: -50% -50%; padding: calc(var(--half) * .105) calc(var(--half) * .1); font: 500 clamp(9.5px, calc(var(--half) * .051), 12px)/1.62 var(--mono); letter-spacing: -.01em; color: #fff; text-align: left; text-shadow: 0 1px 5px rgb(0 0 0 / .5); }
@@ -75,7 +77,7 @@ main { outline: 0; }
 .cmd { margin-top: .55em; }
 .cmd:last-child::after { content: ''; display: inline-block; width: .6em; height: 1.15em; margin-left: .15em; vertical-align: -.2em; background: #fff; animation: blink 1s steps(2, jump-none) infinite; }
 @keyframes blink { from { opacity: 1 } to { opacity: 0 } }
-.runbar { position: fixed; left: 50%; top: calc(47% + var(--half) - 64px); width: calc(var(--half) * 2 - 34px); translate: -50% 0; display: flex; align-items: center; justify-content: space-between; padding: 5px 6px 5px 14px; border-radius: 13px; background: rgb(255 255 255 / .86); backdrop-filter: blur(8px); font-size: .8125rem; color: var(--soft); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .5s, transform .6s var(--out); }
+.runbar { position: fixed; left: calc(50% - var(--half) + 17px); top: calc(47% + var(--half) - 64px); width: calc(var(--half) * 2 - 34px); display: flex; align-items: center; justify-content: space-between; padding: 5px 6px 5px 14px; border-radius: 13px; background: rgb(255 255 255 / .86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: .8125rem; color: var(--soft); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .5s, transform .6s var(--out); }
 .runbar.on { opacity: 1; transform: none; pointer-events: auto; }
 [dir=rtl] .runbar { padding: 5px 14px 5px 6px; }
 .runbar .btn { height: 34px; padding-inline: 14px; font-size: .8125rem; color: var(--ink); }
@@ -386,6 +388,19 @@ figcaption span { display: block; }
   .stage-box { height: 340px; }
   .skip { bottom: auto; top: 22px; }
   .viewer .frame > * { max-height: 70vh; }
+  .intro { --half: min(43vw, 31vh, 236px); --half: min(43vw, 31svh, 236px); }
+  .term { font-size: clamp(10px, calc(var(--half) * .062), 12.5px); }
+  .runbar { top: calc(47% + var(--half) - 74px); font-size: .9375rem; }
+  .runbar .btn { height: 44px; padding-inline: 20px; font-size: .9375rem; }
+  .soundpick, .skip { font-size: .9375rem; }
+  .soundpick button { padding: 9px 16px; }
+  .skip { top: 12px; padding: 10px 0; }
+}
+/* A phone on its side: the switch moves to the corner, clear of the terminal. */
+@media (max-height: 480px) and (min-width: 481px) {
+  .intro { --half: min(41vh, 236px); --half: min(41svh, 236px); }
+  .intro .soundpick { left: auto; translate: none; inset-inline-start: 24px; }
+  .runbar { top: calc(47% + var(--half) - 58px); }
 }
 @media (max-height: 640px) and (min-width: 721px) { .over .perch { display: none; } }
 @media (prefers-reduced-motion: reduce) {

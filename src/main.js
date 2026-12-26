@@ -106,7 +106,7 @@ function chrome() {
     <button class="pill mnu" type="button" aria-expanded="false" aria-controls="menu" aria-label="${L('Menu', 'القائمة')}"><i></i><i></i></button>
     <span class="pill dock" aria-hidden="true"></span>
     <nav id="menu" aria-label="${L('Main', 'رئيسية')}" inert>${items.map(([u, n]) => `<a href="${link(u)}" data-link ${here === u ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
-  nav.querySelector('.snd').addEventListener('click', () => { sound.set(!sound.on); nav.querySelector('.snd').setAttribute('aria-pressed', String(sound.on)); });
+  nav.querySelector('.snd').addEventListener('click', () => { sound.toggle(); nav.querySelector('.snd').setAttribute('aria-pressed', String(sound.on)); });
   nav.querySelector('.lng').addEventListener('click', () => { setLang(lang() === 'ar' ? 'en' : 'ar'); zeebo.said.clear(); render({ keepScroll: true }); });
   nav.querySelector('.mnu').addEventListener('click', () => toggle(!nav.classList.contains('open')));
   foot.innerHTML = `<p>© ${new Date().getFullYear()} ${L('Mariam Adel', 'مريم عادل')} · <a href="${CONTACT.instagram}" target="_blank" rel="noopener">Instagram</a> · <a href="${CONTACT.github}" target="_blank" rel="noopener">GitHub</a> · <a href="${CONTACT.cv}" target="_blank" rel="noopener">${L('CV', 'السيرة الذاتية')}</a></p>

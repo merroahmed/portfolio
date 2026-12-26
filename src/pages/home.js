@@ -85,8 +85,8 @@ export function mount(root, app) {
   const ap = root.querySelector('.approach'), ink = [...ap.querySelectorAll('.scrub b')];
   ticks.push(() => {
     const r = ap.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return;
-    const k = Math.min(1, Math.max(0, (innerHeight * 0.45 - r.top) / (r.height - innerHeight * 0.75)));
+    if (r.bottom < 0 || r.top > document.documentElement.clientHeight) return;
+    const k = Math.min(1, Math.max(0, (document.documentElement.clientHeight * 0.45 - r.top) / (r.height - document.documentElement.clientHeight * 0.75)));
     ink.forEach((w, i) => (w.style.opacity = Math.min(1, Math.max(0.13, k * (ink.length + 3) - i))));
   });
   off.push(bindTiles(root, app));
@@ -106,9 +106,9 @@ export function mount(root, app) {
   ticks.push((n, dt) => {
     if (!near) return;
     const r = wheel.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return;
-    const k = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
-    const px = app.zeebo.pointer.x / innerWidth - 0.5, py = 0.5 - app.zeebo.pointer.y / innerHeight;
+    if (r.bottom < 0 || r.top > document.documentElement.clientHeight) return;
+    const k = Math.min(1, Math.max(0, -r.top / (r.height - document.documentElement.clientHeight)));
+    const px = app.zeebo.pointer.x / document.documentElement.clientWidth - 0.5, py = 0.5 - app.zeebo.pointer.y / document.documentElement.clientHeight;
     point.x += (px - point.x) * Math.min(1, dt * 4);
     point.y += (py - point.y) * Math.min(1, dt * 4);
     const cur = show?.tick ? show.tick(k, dt, point) : k * (FEATURED.length - 1);

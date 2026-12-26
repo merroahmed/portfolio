@@ -4,7 +4,7 @@ import { lang } from './i18n.js';
 // One audio graph for the voice and the small synthesized sound effects.
 const RATE = 1.06; // lifts the recording slightly: Zeebo is a small drop
 const url = (l, id) => `${import.meta.env.BASE_URL}voice/${l}/${id}.mp3`;
-let ctx, master, analyser, wave, current;
+let ctx, master, analyser, wave, current, quiet, audible = false;
 const clips = new Map();
 
 export const sound = {
@@ -13,15 +13,27 @@ export const sound = {
   set(on) {
     this.on = on;
     localStorage.setItem('sound', on ? 'on' : 'off');
-    if (on) this.unlock();
+    if (on) this.unlock(); else quiet?.pause();
+    if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
     if (master) master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.03);
     document.documentElement.dataset.sound = on ? 'on' : 'off';
     dispatchEvent(new CustomEvent('sound'));
   },
+  // The speaker button. Sound is on by default but stays blocked until the first tap, so a
+  // tap made while nothing could be heard yet means "let me hear it", not "mute".
+  toggle() { this.set(!(this.on && audible)); },
   // Browsers only allow audio after a click or key press.
   unlock() {
+    // An iPhone in silent mode mutes web audio unless the page says it is playing media.
+    // Older versions lack that setting; a silent looping clip has the same effect.
+    if (navigator.audioSession) { if (this.on) navigator.audioSession.type = 'playback'; }
+    else if (this.on && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      quiet ??= Object.assign(new Audio(silent()), { loop: true });
+      if (quiet.paused) quiet.play().catch(() => {});
+    }
     if (!ctx) {
-      ctx = new AudioContext();
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.addEventListener('statechange', join);
       master = ctx.createGain();
       master.gain.value = this.on ? 1 : 0;
       master.connect(ctx.destination);
@@ -30,11 +42,21 @@ export const sound = {
       analyser.connect(master);
       wave = new Uint8Array(analyser.fftSize);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {}); // 'interrupted' after a call or lock, on iPhone
   },
 };
+// Half a second of silence as a WAV file.
+function silent() {
+  const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
 document.documentElement.dataset.sound = sound.on ? 'on' : 'off';
-for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.on && sound.unlock(), { passive: true });
+// Safari does not count the start of a touch as permission, only its end.
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => (audible = sound.ready), { passive: true, capture: true });
+for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, () => sound.on && sound.unlock(), { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) quiet?.pause(); });
 
 export function mouthLevel() {
   if (!current?.node) return 0;
@@ -75,9 +97,21 @@ export function say(id, { onWord, onEnd } = {}) {
     raf = requestAnimationFrame(loop);
   };
   me.cancel = () => { cancelAnimationFrame(raf); silence(me); };
+  me.lang = l;
   if (sound.on && sound.ready) clip(l, id).then(start);
   else start(null);
   return me;
+}
+// Sound was allowed while a line was already running silently: pick it up out loud.
+function join() {
+  const me = current;
+  if (!me || me.buf || !sound.on || !sound.ready) return;
+  clip(me.lang, me.id).then((buf) => {
+    if (current !== me || me.buf || !buf) return;
+    me.buf = buf;
+    if (me.at < 1.5) { me.at = 0; me.word = -1; }
+    if (!me.paused) play(me);
+  });
 }
 function play(me) {
   me.node = ctx.createBufferSource();

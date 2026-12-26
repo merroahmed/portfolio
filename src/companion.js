@@ -24,7 +24,7 @@ export class Companion {
     this.hit = Object.assign(document.createElement('button'), { className: 'zeebo-hit', type: 'button' });
     document.body.append(this.canvas, this.hit);
     this.body = new Body(this.canvas);
-    this.pos = { x: innerWidth / 2, y: innerHeight / 2 };
+    this.pos = { x: document.documentElement.clientWidth / 2, y: document.documentElement.clientHeight / 2 };
     this.off = { x: 0, y: 0 }; // distance still to travel to the slot
     this.vel = { x: 0, y: 0 };
     this.unit = 46; // pixels per body radius
@@ -33,7 +33,7 @@ export class Companion {
     this.wisp = { v: 0, d: 0 };
     this.look = { x: 0, y: 0 };
     this.trail = [0, 1, 2].map(() => ({ x: this.pos.x, y: this.pos.y, r: 0 }));
-    this.pointer = { x: innerWidth / 2, y: innerHeight / 2, t: -99 };
+    this.pointer = { x: document.documentElement.clientWidth / 2, y: document.documentElement.clientHeight / 2, t: -99 };
     this.perches = [];
     this.active = null;
     this.held = true; // the intro drives the body until release()
@@ -71,8 +71,8 @@ export class Companion {
     let best = null, score = 1e9;
     for (const p of this.perches) {
       const r = p.slot.getBoundingClientRect();
-      if (r.bottom < 70 || r.top > innerHeight * 0.86 || !r.width) continue;
-      const s = Math.abs(r.top - innerHeight * 0.36);
+      if (r.bottom < 70 || r.top > document.documentElement.clientHeight * 0.86 || !r.width) continue;
+      const s = Math.abs(r.top - document.documentElement.clientHeight * 0.36);
       if (s < score) { score = s; best = p; }
     }
     return best;
@@ -85,7 +85,7 @@ export class Companion {
     }
     // Nowhere to stand: wait beside the navigation.
     const d = document.querySelector('.nav')?.getBoundingClientRect();
-    if (!d) return { x: innerWidth / 2, y: 40, unit: 15 };
+    if (!d) return { x: document.documentElement.clientWidth / 2, y: 40, unit: 15 };
     const end = document.documentElement.dir === 'rtl' ? d.left - 27 : d.right + 27;
     return { x: end, y: d.top + d.height / 2 + 2, unit: 17 };
   }
@@ -245,7 +245,7 @@ export class Companion {
       this.body.drops[i * 4 + 3] = d.r;
     });
     const box = u * s.uView * 2;
-    const off = y < -box || y > innerHeight + box;
+    const off = y < -box || y > document.documentElement.clientHeight + box;
     if (!off) {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       // Few sizes, and slow to shrink, so a trip across the page does not reallocate the canvas.

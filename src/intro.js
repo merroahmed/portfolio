@@ -4,6 +4,7 @@ import { L } from './i18n.js';
 import { stamp } from './metal/stamps.js';
 
 const wait = (s) => new Promise((r) => gsap.delayedCall(s, r));
+const touch = matchMedia('(hover: none)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The terminal text stays in English and left to right in both languages, as a shell would.
@@ -21,7 +22,7 @@ export function intro(z) {
     el.className = 'intro';
     el.innerHTML = `<div class="term" dir="ltr"><div class="dots"><i></i><i></i><i></i></div>
         <div class="ln dim">mariam@creative-studio ~ zsh</div><div class="ln dim"># best with sound on</div><div class="out"></div></div>
-      <div class="runbar"><span>${L('Press <kbd>return ⏎</kbd> to run', 'اضغط <kbd>⏎ return</kbd> للتشغيل')}</span>
+      <div class="runbar"><span>${touch ? L('Tap to run', 'المس للتشغيل') : L('Press <kbd>return ⏎</kbd> to run', 'اضغط <kbd>⏎ return</kbd> للتشغيل')}</span>
         <button class="btn" type="button" data-run><canvas data-stamp="pill"></canvas><span>${L('Run', 'شغّل')} ⏎</span></button></div>
       <div class="soundpick" role="group" aria-label="${L('Sound', 'الصوت')}"><span>${L('Sound', 'الصوت')}</span>
         <button type="button" data-s="1">${L('On', 'تشغيل')}</button><button type="button" data-s="0">${L('Off', 'كتم')}</button></div>
@@ -35,19 +36,22 @@ export function intro(z) {
     function term0() { if (!el.isConnected) return; el.classList.toggle('flat', !z.body.ready); if (!z.body.ready) setTimeout(term0, 60); }
     const term = el.querySelector('.term'), out = el.querySelector('.out'), bar = el.querySelector('.runbar'), s = z.body.s;
     let done = false, running = false;
-    const half = () => Math.min(innerWidth * 0.445, innerHeight * 0.34, 236);
     const fit = () => {
       if (done) return;
-      z.unit = half();
-      z.pos.x = innerWidth / 2;
-      z.pos.y = innerHeight * 0.47;
-      el.style.setProperty('--half', z.unit + 'px');
+      // The stylesheet sizes the terminal and the metal follows it. Safari on iPhone can report
+      // the wrong window size while a page opens, so innerWidth is not used here.
+      z.unit = term.offsetWidth / 2;
+      z.pos.x = term.offsetLeft;
+      z.pos.y = term.offsetTop;
     };
     Object.assign(s, { uMorph: 0, uDark: 1, uFace: 0, uView: 1.14, uStretch: 1, uRainbow: 2.6, uFlow: 1.5 });
     z.held = true;
     z.canvas.classList.remove('live');
     fit();
     addEventListener('resize', fit);
+    const watch = new ResizeObserver(() => { if (!gsap.isTweening(z)) fit(); });
+    watch.observe(term);
+    watch.observe(document.documentElement);
 
     const paint = () => el.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.s === '1') === sound.on)));
     paint();
@@ -92,6 +96,7 @@ export function intro(z) {
 
     function finish() {
       removeEventListener('resize', fit);
+      watch.disconnect();
       removeEventListener('keydown', key);
       document.documentElement.classList.remove('in-intro');
       sessionStorage.setItem('intro', '1');
@@ -114,7 +119,7 @@ export function intro(z) {
           if (w.trim()) bits.push(b);
         }
       }
-      const cx = innerWidth / 2, cy = innerHeight * 0.47;
+      const cx = z.pos.x, cy = z.pos.y;
       const boxes = bits.map((b) => b.getBoundingClientRect());
       const tl = gsap.timeline();
       tl.to(term.querySelector('.dots'), { opacity: 0, duration: 0.3 }, 0);
@@ -161,7 +166,10 @@ export function intro(z) {
       if (e.key === 'Enter' && !e.target.closest?.('.skip,[data-s]')) { e.preventDefault(); run(); }
     }
     addEventListener('keydown', key);
-    el.querySelector('[data-run]').addEventListener('click', run);
+    bar.addEventListener('click', run);
+    if (touch) term.addEventListener('click', run);
+    // Never leave a slow phone without its button.
+    setTimeout(() => { if (!done && !running) bar.classList.add('on'); }, 2600);
     el.querySelector('.skip').addEventListener('click', skip);
     if (calm) return skip();
     gsap.from(z, { unit: 60, duration: 0.9, ease: 'elastic.out(1,.75)', onComplete: fit });
