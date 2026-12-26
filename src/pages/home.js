@@ -8,7 +8,7 @@ import { mark, btn, words, link, facts, arrow, base, closing, badge } from '../u
 import { tiles, bindTiles } from './gallery.js';
 import { sfx } from '../audio.js';
 
-const FEATURED = ['mawten', 'terra-nova', 'brand-experiment', 'moon-website', 'orbita', 'food-website'].map((s) => projects.find((p) => p.slug === s));
+const FEATURED = ['mawten', 'ember-and-bun', 'lamma', 'terra-nova', 'wajha-reels', 'fahmak'].map((s) => projects.find((p) => p.slug === s));
 
 export const title = () => L('Mariam Adel — I design and build things', 'مريم عادل — بصمّم وببني حاجات');
 

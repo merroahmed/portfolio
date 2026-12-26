@@ -4,7 +4,7 @@ import { shot } from './data/projects.js';
 import { sfx } from './audio.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const N = 10;
+const N = 15; // one texture per project; 16 is the most every device allows
 // The whole strip is one shader. The middle of the screen is flat glass; towards the
 // sides the glass bends, stretching each project and splitting its colours.
 const FRAG = `
