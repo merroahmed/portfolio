@@ -83,7 +83,7 @@ export function say(id, { onWord, onEnd } = {}) {
     if (current !== me) return;
     if (!me.paused) me.at += ((now - last) / 1000) * RATE;
     last = now;
-    while (me.word + 1 < t.w.length && me.at >= t.w[me.word + 1] - 0.05) onWord?.(++me.word);
+    while (me.word + 1 < t.w.length && me.at >= t.w[me.word + 1] - 0.05) { me.word++; onWord?.(me.word); }
     if (me.at > t.end + 0.25) { finish(me); return; }
     raf = requestAnimationFrame(loop);
   };
